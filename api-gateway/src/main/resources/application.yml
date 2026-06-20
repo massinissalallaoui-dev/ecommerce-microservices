@@ -1,0 +1,60 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:3000"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - "*"
+            allowCredentials: true
+
+      routes:
+
+        - id: produit-service
+          uri: http://produit-service:8080
+          predicates:
+            - Path=/api/produit/**
+
+        - id: categorie-service
+          uri: http://produit-service:8080
+          predicates:
+            - Path=/api/categories/**
+
+        - id: commande-service
+          uri: http://commande-service:8080
+          predicates:
+            - Path=/api/commandes/**
+
+        - id: panier-service
+          uri: http://panier-service:8080
+          predicates:
+            - Path=/panier/**
+
+        - id: utilisateur-service
+          uri: http://utilisateur-service:8080
+          predicates:
+            - Path=/api/users/**
+
+        - id: paiement-service
+          uri: http://paiement-service:8080
+          predicates:
+            - Path=/paiement/**
+
+        - id: auth-service
+          uri: http://utilisateur-service:8080
+          predicates:
+            - Path=/auth/**

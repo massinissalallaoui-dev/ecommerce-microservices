@@ -1,0 +1,10 @@
+target/
+*/target/
+.metadata/
+.idea/
+*.class
+*.jar
+.env
+src/bin/
+.vscode/
+*.lnk

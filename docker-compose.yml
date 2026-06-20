@@ -1,0 +1,232 @@
+version: '3.8'
+
+services:
+
+  # ================= FRONTEND =================
+  frontend:
+    build: ./REACT/commerce/ecommerce
+    container_name: frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api-gateway
+    networks:
+      - backend
+
+
+  # ================= API GATEWAY =================
+  api-gateway:
+    build: ./Spring boot/Api gateway/ApiGateway
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      utilisateur-service:
+        condition: service_started
+      produit-service:
+        condition: service_started
+      panier-service:
+        condition: service_started
+      commande-service:
+        condition: service_started
+      paiement-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+    networks:
+      - backend
+
+
+  # ================= UTILISATEUR =================
+  utilisateur-service:
+    build: ./Spring boot/utilisateur/utilisateur
+    container_name: utilisateur-service
+    ports:
+      - "8085:8080"
+    depends_on:
+      utilisateur-db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: ${URL_USER_DB}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET_SERVICE: ${JWT_SECRET_SERVICE}
+    networks:
+      - backend
+
+  utilisateur-db:
+    image: postgres:16
+    container_name: utilisateur-db
+    environment:
+      POSTGRES_DB: utilisateur
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - utilisateur_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d utilisateur"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend
+
+
+  # ================= PRODUIT =================
+  produit-service:
+    build: ./Spring boot/Produit/Produit
+    container_name: produit-service
+    ports:
+      - "8089:8080"
+    depends_on:
+      produit-db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: ${URL_PRODUCT_DB}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET_SERVICE: ${JWT_SECRET_SERVICE}
+    networks:
+      - backend
+
+  produit-db:
+    image: postgres:16
+    container_name: produit-db
+    environment:
+      POSTGRES_DB: produit
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - produit_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d produit"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend
+
+
+  # ================= PANIER =================
+  panier-service:
+    build: ./Spring boot/Panier/Panier
+    container_name: panier-service
+    ports:
+      - "8091:8080"
+    depends_on:
+      panier-db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: ${URL_PANIER_DB}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET_SERVICE: ${JWT_SECRET_SERVICE}
+    networks:
+      - backend
+
+  panier-db:
+    image: postgres:16
+    container_name: panier-db
+    environment:
+      POSTGRES_DB: panier
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5434:5432"
+    volumes:
+      - panier_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d panier"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend
+
+
+  # ================= COMMANDE =================
+  commande-service:
+    build: ./Spring boot/Commande/Commande
+    container_name: commande-service
+    ports:
+      - "8088:8080"
+    depends_on:
+      commande-db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: ${URL_ORDER_DB}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET_SERVICE: ${JWT_SECRET_SERVICE}
+    networks:
+      - backend
+
+  commande-db:
+    image: postgres:16
+    container_name: commande-db
+    environment:
+      POSTGRES_DB: commande
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5435:5432"
+    volumes:
+      - commande_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d commande"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend
+
+
+  # ================= PAIEMENT =================
+  paiement-service:
+    build: ./Spring boot/Paiment/Paiment
+    container_name: paiement-service
+    ports:
+      - "8082:8080"
+    networks:
+      - backend
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET_SERVICE: ${JWT_SECRET_SERVICE}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+
+
+  # ================= NOTIFICATION =================
+  notification-service:
+    build: ./Spring boot/Notifications/notification
+    container_name: notification-service
+    ports:
+      - "8083:8080"
+    networks:
+      - backend
+    environment:
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET_SERVICE: ${JWT_SECRET_SERVICE}
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+
+# ================= VOLUMES =================
+volumes:
+  utilisateur_data:
+  produit_data:
+  panier_data:
+  commande_data:
+
+
+# ================= NETWORK =================
+networks:
+  backend:
